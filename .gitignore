@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+build/
+dist/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Runtime logs and generated data
+logs/
+/data/
+
+# IDE and OS metadata
+# The launch/task configs are part of the one-file startup workflow.
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+.DS_Store
+Thumbs.db
+# Scratch file the Code Runner extension writes when running a selection.
+tempCodeRunnerFile.py
+
+# Local test artifacts
+.pytest_cache/
+.ruff_cache/
+.playwright-cli/
+graphify-out/
+
+# Local development notes; must never be published.
+AI.md

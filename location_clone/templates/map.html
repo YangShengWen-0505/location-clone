@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Clone</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<div id="map" aria-label="地圖"></div>
+
+<aside id="panel">
+    <header class="panel-head">
+        <div>
+            <h1>Location Clone</h1>
+            <p class="sub">A 的定位分身：B 跟隨 A，可隨時繞路再接回</p>
+        </div>
+        <form method="post" action="/logout"><button class="ghost" type="submit">登出</button></form>
+    </header>
+
+    <section class="card">
+        <div class="status-row">
+            <span id="mode-badge" class="badge mode-idle">idle</span>
+            <span id="planning" class="hint"></span>
+        </div>
+        <dl class="stats">
+            <dt>A 最後回報</dt><dd id="stat-source">—</dd>
+            <dt>A 速度</dt><dd id="stat-speed">—</dd>
+            <dt>A–B 距離</dt><dd id="stat-distance">—</dd>
+            <dt>B 手機</dt><dd id="stat-phone">—</dd>
+            <dt>路線規劃</dt><dd id="stat-router">—</dd>
+        </dl>
+        <p id="last-error" class="error" hidden></p>
+    </section>
+
+    <section class="card">
+        <h2>控制</h2>
+        <div class="grid-buttons">
+            <button data-action="start" class="primary">開始</button>
+            <button data-action="stop" class="danger">停止</button>
+            <button data-action="follow">跟隨 A</button>
+            <button data-action="hold">原地停留</button>
+            <button data-action="rejoin">回到 A</button>
+            <button data-action="snap">瞬移到 A</button>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>繞路</h2>
+        <p class="hint">點地圖新增航點，或輸入地名 / lat,lng。</p>
+        <form id="waypoint-form" class="inline">
+            <input id="waypoint-input" type="text" placeholder="例：台北101 或 25.0339,121.5645" maxlength="200">
+            <button type="submit">加入</button>
+        </form>
+        <ol id="waypoints" class="waypoints"></ol>
+        <div class="field-grid">
+            <label>速度
+                <select id="detour-preset">
+                    <option value="walk">走路 1.4 m/s</option>
+                    <option value="jog">慢跑 2.8 m/s</option>
+                    <option value="bike">騎腳踏車 5 m/s</option>
+                    <option value="scooter">騎機車 9 m/s</option>
+                    <option value="drive">開車 13 m/s</option>
+                </select>
+            </label>
+            <label>每個航點停留（秒）
+                <input id="detour-dwell" type="number" min="0" max="3600" step="1" value="0">
+            </label>
+            <label>結束後
+                <select id="detour-after">
+                    <option value="rejoin">回到 A</option>
+                    <option value="hold">停在終點</option>
+                </select>
+            </label>
+        </div>
+        <div class="row-buttons">
+            <button id="detour-start" class="primary">開始繞路</button>
+            <button id="detour-clear" class="ghost">清除航點</button>
+        </div>
+        <p id="detour-progress" class="hint"></p>
+    </section>
+
+    <section class="card">
+        <details>
+            <summary>進階設定</summary>
+            <form id="settings-form" class="field-grid">
+                <label>跟隨延遲（秒）<input name="follow_delay_s" type="number" step="1"></label>
+                <label>往北偏移（公尺）<input name="offset_north_m" type="number" step="1"></label>
+                <label>往東偏移（公尺）<input name="offset_east_m" type="number" step="1"></label>
+                <label>追上時間常數（秒）<input name="catchup_seconds" type="number" step="0.5"></label>
+                <label>B 最高速度（m/s）<input name="max_speed_mps" type="number" step="0.5"></label>
+                <label>預設繞路速度（m/s）<input name="detour_speed_mps" type="number" step="0.1"></label>
+                <label>回到 A 速度（m/s）<input name="rejoin_speed_mps" type="number" step="0.1"></label>
+                <label>接回判定距離（公尺）<input name="rejoin_threshold_m" type="number" step="1"></label>
+                <label>預設航點停留（秒）<input name="dwell_s" type="number" step="1"></label>
+                <label>A 失聯判定（秒）<input name="source_stale_s" type="number" step="1"></label>
+                <label>A 最差精度（公尺）<input name="max_accuracy_m" type="number" step="1"></label>
+                <button type="submit" class="primary">儲存設定</button>
+            </form>
+        </details>
+    </section>
+
+    <section class="card">
+        <h2>事件</h2>
+        <ul id="events" class="events"></ul>
+    </section>
+</aside>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
