@@ -1,6 +1,6 @@
 """Path planning for detours and rejoins.
 
-GoogleRouter follows real streets with the Directions API. StraightRouter needs
+GoogleRouter follows real streets with the Routes API. StraightRouter needs
 no key and walks a straight line between coordinates; it cannot resolve place
 names.
 """
@@ -56,22 +56,57 @@ class StraightRouter:
         return [origin, destination]
 
 
+ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
+ROUTES_MODES = {"walking": "WALK", "bicycling": "BICYCLE", "driving": "DRIVE"}
+
+
 class GoogleRouter:
+    """Street routing with the Routes API (computeRoutes).
+
+    New Google Cloud projects can no longer enable the legacy Directions API,
+    so this talks to the Routes API over plain HTTPS.
+    """
+
     name = "google"
 
-    def __init__(self, client) -> None:
-        self._client = client
+    def __init__(self, api_key: str, session=None, timeout: float = 15.0) -> None:
+        import requests
+
+        self._key = api_key
+        self._session = session or requests.Session()
+        self._timeout = timeout
+
+    @staticmethod
+    def _waypoint(value: Waypoint) -> dict:
+        if isinstance(value, str):
+            return {"address": value}
+        return {"location": {"latLng": {"latitude": value[0], "longitude": value[1]}}}
 
     def _directions(self, origin: LatLng, destination: Waypoint, mode: str) -> list[LatLng]:
-        dest = destination if isinstance(destination, str) else f"{destination[0]},{destination[1]}"
-        routes = self._client.directions(f"{origin[0]},{origin[1]}", dest, mode=mode, language="zh-TW")
+        body = {
+            "origin": self._waypoint(origin),
+            "destination": self._waypoint(destination),
+            "travelMode": ROUTES_MODES[mode],
+            "languageCode": "zh-TW",
+            "polylineEncoding": "ENCODED_POLYLINE",
+        }
+        headers = {
+            "X-Goog-Api-Key": self._key,
+            "X-Goog-FieldMask": "routes.polyline.encodedPolyline",
+        }
+        response = self._session.post(ROUTES_URL, json=body, headers=headers, timeout=self._timeout)
+        if response.status_code != 200:
+            try:
+                message = response.json().get("error", {}).get("message", "")
+            except ValueError:
+                message = ""
+            raise RuntimeError(f"HTTP {response.status_code} {message}".strip())
+        routes = response.json().get("routes") or []
         if not routes:
             return []
+        encoded = routes[0].get("polyline", {}).get("encodedPolyline", "")
         points: list[LatLng] = [origin]
-        for leg in routes[0].get("legs", []):
-            for step in leg.get("steps", []):
-                encoded = step.get("polyline", {}).get("points", "")
-                points.extend((lat, lng) for lat, lng in polyline.decode(encoded))
+        points.extend((lat, lng) for lat, lng in polyline.decode(encoded))
         # Google snaps to the street; finish on the exact requested coordinate.
         if not isinstance(destination, str):
             points.append(destination)
@@ -83,9 +118,9 @@ class GoogleRouter:
             points = self._directions(origin, destination, mode)
             if not points and mode != "walking":
                 points = self._directions(origin, destination, "walking")
-        except Exception as exc:  # googlemaps raises several unrelated types
+        except Exception as exc:  # network errors, HTTP errors, bad JSON
             if isinstance(destination, str):
-                raise RouteError(f"Google Directions failed: {exc}") from exc
+                raise RouteError(f"Google Routes failed: {exc}") from exc
             return [origin, destination]
         if len(points) < 2:
             if isinstance(destination, str):
@@ -97,10 +132,4 @@ class GoogleRouter:
 def build_router(api_key: str) -> Router:
     if not api_key:
         return StraightRouter()
-    try:
-        import googlemaps
-
-        client = googlemaps.Client(key=api_key, connect_timeout=5, read_timeout=15, retry_timeout=20)
-    except Exception:
-        return StraightRouter()
-    return GoogleRouter(client)
+    return GoogleRouter(api_key)

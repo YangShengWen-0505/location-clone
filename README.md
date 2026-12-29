@@ -37,7 +37,7 @@ Other behaviour:
 - **Follow delay** makes B replay A's trail N seconds behind. **North/East offset** keeps B a fixed distance from A.
 - If A stops reporting for longer than the stale limit, B holds still until A reports again.
 - Reports with poor accuracy, and single jumps faster than 120 m/s, are dropped as GPS glitches. A jump that repeats three times is accepted, for example after A really moved while offline.
-- **With `GOOGLE_MAPS_API_KEY`**, detours and long rejoins follow real streets from the Directions API, and waypoints may be place names. Speed presets map to walking, bicycling or driving routes. **Without a key**, B moves in straight lines and waypoints must be `lat,lng`.
+- **With `GOOGLE_MAPS_API_KEY`**, detours and long rejoins follow real streets from the Routes API, and waypoints may be place names. Speed presets map to walking, bicycling or driving routes. **Without a key**, B moves in straight lines and waypoints must be `lat,lng`.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ Other behaviour:
 | Phone A (Android) | MacroDroid reports its location |
 | Phone B (Android) | MacroDroid HTTP Server + GPS JoyStick (`com.theappninjas.fakegpsjoystick`) |
 | Tailscale | Connects the PC and both phones on one tailnet |
-| Google Maps API key | Optional; street routing and place names (Directions API) |
+| Google Maps API key | Optional; street routing and place names (Routes API) |
 
 ## Step 1: Install
 
@@ -202,7 +202,7 @@ location-clone/
 ├─ tools/build_macrodroid.py
 ├─ location_clone/
 │  ├─ engine.py                 # modes, follow/detour/rejoin logic
-│  ├─ router.py                 # Google Directions or straight-line paths
+│  ├─ router.py                 # Google Routes API or straight-line paths
 │  ├─ geo.py                    # distance, interpolation, PathWalker
 │  ├─ phone.py                  # latest-only sender to phone B
 │  ├─ api/                      # routes, API-key middleware, rate limiter
